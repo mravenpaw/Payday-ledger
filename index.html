@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Payday Ledger — a free paycheck calculator, 50/30/20 budget tracker, and 2026 federal tax estimator. Your numbers stay in your own browser." />
+<link rel="icon" href="data:," />
+<title>Payday Ledger — Paycheck Calculator, Budget &amp; 2026 Tax Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f4f6f4;
+    --surface:#ffffff;
+    --surface-2:#ecefec;
+    --ink:#15211a;
+    --ink-2:#4b5a51;
+    --line:#d5ddd6;
+    --accent:#17603a;
+    --accent-ink:#ffffff;
+    --accent-soft:#e2efe6;
+    --amber:#9a6a12;
+    --amber-soft:#f7ecd2;
+    --red:#a52a21;
+    --red-soft:#f9e3e0;
+    --blue:#20567d;
+    --blue-soft:#e1ecf4;
+    --shadow:0 1px 2px rgba(21,33,26,.06),0 4px 14px rgba(21,33,26,.05);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d130f;
+      --surface:#151d17;
+      --surface-2:#1c261f;
+      --ink:#e7efe9;
+      --ink-2:#a3b3a8;
+      --line:#2b3a2f;
+      --accent:#3fae72;
+      --accent-ink:#0c1710;
+      --accent-soft:#1d3226;
+      --amber:#d9a83f;
+      --amber-soft:#38300f;
+      --red:#e07a6f;
+      --red-soft:#3d201c;
+      --blue:#7db3d9;
+      --blue-soft:#1c2f3f;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:16px;line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  h1,h2,h3{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;line-height:1.15;margin:0}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.75rem}
+  input[type="checkbox"],input[type="radio"]{width:1.25rem;height:1.25rem}
+  a{color:var(--accent)}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 16px 48px}
+
+  /* Header */
+  header.top{border-bottom:3px double var(--line);background:var(--surface)}
+  .top-in{max-width:1060px;margin:0 auto;padding:20px 16px 16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end;justify-content:space-between}
+  .brand h1{font-size:1.9rem;font-weight:700;letter-spacing:.2px}
+  .brand p{margin:4px 0 0;color:var(--ink-2);font-size:.95rem;max-width:52ch}
+  .privacy{font-size:.82rem;color:var(--accent);background:var(--accent-soft);border:1px solid var(--line);border-radius:999px;padding:7px 12px;white-space:nowrap}
+
+  /* Tabs */
+  nav.tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 4px}
+  .tabrow{display:flex;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:4px}
+  .tabrow button{
+    flex:1;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:600;
+    border-radius:9px;cursor:pointer;padding:10px 6px;min-height:2.75rem;
+  }
+  .tabrow button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+  .tabrow button:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  section.panel{display:none;padding-top:14px}
+  section.panel.active{display:block}
+
+  .grid{display:grid;gap:16px}
+  @media (min-width:860px){
+    .grid.cols-2{grid-template-columns:1fr 1fr}
+    .grid.cols-5-7{grid-template-columns:5fr 7fr}
+  }
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .card h2{font-size:1.2rem;margin-bottom:4px}
+  .card h3{font-size:1.02rem;margin:18px 0 6px}
+  .card h3:first-child{margin-top:0}
+  .hint{color:var(--ink-2);font-size:.86rem;margin:2px 0 12px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:.85rem;font-weight:600;margin-bottom:5px}
+  .field .sub{font-weight:400;color:var(--ink-2);font-size:.8rem}
+  .field input,.field select{
+    width:100%;font:inherit;color:var(--ink);background:var(--bg);
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:2.75rem;
+  }
+  .field input:focus,.field select:focus{border-color:var(--accent);outline:2px solid var(--accent-soft)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media (max-width:480px){.row3{grid-template-columns:1fr 1fr}}
+  .money-in{position:relative}
+  .money-in span{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink-2);pointer-events:none}
+  .money-in input{padding-left:24px}
+  .pct-in{position:relative}
+  .pct-in span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--ink-2);pointer-events:none}
+  .pct-in input{padding-right:28px}
+
+  .seg{display:flex;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:600;border-radius:8px;cursor:pointer;min-height:2.5rem;padding:8px}
+  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+
+  /* Results ledger */
+  .netbox{background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;margin-bottom:14px}
+  .netbox .lbl{font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+  .netbox .amt{font-size:2.3rem;font-weight:600;color:var(--accent);line-height:1.1;margin:2px 0}
+  .netbox .per{font-size:.85rem;color:var(--ink-2)}
+  table.ledger{width:100%;border-collapse:collapse;font-size:.95rem}
+  table.ledger td,table.ledger th{padding:7px 2px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.ledger td.num,table.ledger th.num{text-align:right;white-space:nowrap}
+  table.ledger tr.total td{border-bottom:0;border-top:2px solid var(--ink);font-weight:700}
+  table.ledger tr.sub td:first-child{padding-left:16px;color:var(--ink-2)}
+  table.ledger .note{display:block;font-size:.78rem;color:var(--ink-2);font-weight:400}
+  .pos{color:var(--accent)} .neg{color:var(--red)}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font:inherit;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface);color:var(--ink);padding:10px 16px;min-height:2.75rem;text-decoration:none;
+  }
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn.danger{color:var(--red)}
+  .btn.small{min-height:2.25rem;padding:6px 12px;font-size:.88rem}
+  .btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+  /* Budget bars */
+  .bar-block{margin:16px 0}
+  .bar-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.92rem}
+  .bar-head .tgt{color:var(--ink-2);font-size:.83rem}
+  .bar{height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;border-radius:7px;transition:width .3s ease}
+  .bar .fill-need{background:var(--accent)}
+  .bar .fill-want{background:var(--amber)}
+  .bar .fill-save{background:var(--blue)}
+  .bar i.over{background:var(--red)}
+  @media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+
+  .entry{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .entry:last-child{border-bottom:0}
+  .entry .grow{flex:1;min-width:0}
+  .entry .desc{font-weight:600;overflow-wrap:anywhere}
+  .entry .meta{font-size:.8rem;color:var(--ink-2)}
+  .tag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 8px;vertical-align:1px}
+  .tag.need{background:var(--accent-soft);color:var(--accent)}
+  .tag.want{background:var(--amber-soft);color:var(--amber)}
+  .icon-btn{border:1px solid var(--line);background:var(--surface);color:var(--red);border-radius:9px;min-width:2.5rem;min-height:2.5rem;cursor:pointer;font-size:1rem;line-height:1}
+  .empty{color:var(--ink-2);text-align:center;padding:22px 8px;font-size:.92rem}
+
+  .banner{border-radius:12px;padding:16px;text-align:center;border:1px solid var(--line);margin-bottom:14px}
+  .banner .amt{font-size:2rem;font-weight:600;line-height:1.15}
+  .banner.refund{background:var(--accent-soft)} .banner.refund .amt{color:var(--accent)}
+  .banner.owed{background:var(--red-soft)} .banner.owed .amt{color:var(--red)}
+  .banner .lbl{font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+
+  .disclaimer{border:1px solid var(--amber);background:var(--amber-soft);border-radius:12px;padding:12px 14px;font-size:.88rem;margin-bottom:16px}
+  footer{margin-top:34px;border-top:3px double var(--line);padding-top:16px;color:var(--ink-2);font-size:.85rem}
+  footer p{margin:6px 0}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <h1>Payday Ledger</h1>
+      <p>A paycheck calculator, a 50/30/20 budget tracker, and a 2026 federal tax estimator — free, with no account and no sign-up.</p>
+    </div>
+    <div class="privacy">Your numbers never leave this browser</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" aria-label="Sections">
+    <div class="tabrow" role="tablist">
+      <button role="tab" id="tabbtn-pay" aria-selected="true" aria-controls="panel-pay" data-tab="pay">Paycheck</button>
+      <button role="tab" id="tabbtn-budget" aria-selected="false" aria-controls="panel-budget" data-tab="budget">Budget</button>
+      <button role="tab" id="tabbtn-tax" aria-selected="false" aria-controls="panel-tax" data-tab="tax">2026 Taxes</button>
+    </div>
+  </nav>
+
+  <!-- ============ PAYCHECK ============ -->
+  <section class="panel active" id="panel-pay" role="tabpanel" aria-labelledby="tabbtn-pay">
+    <div class="grid cols-5-7">
+      <div class="grid">
+        <div class="card">
+          <h2>Your pay</h2>
+          <p class="hint">Enter your own rate and schedule. Everything updates as you type and is saved on this device only.</p>
+          <div class="seg" role="group" aria-label="Pay type">
+            <button type="button" id="pt-hourly" aria-pressed="true">Hourly</button>
+            <button type="button" id="pt-salary" aria-pressed="false">Salary</button>
+          </div>
+          <div id="hourly-fields">
+            <div class="field">
+              <label for="rate">Hourly rate</label>
+              <div class="money-in"><span>$</span><input id="rate" type="number" inputmode="decimal" min="0" step="0.01" /></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label for="hrs-reg">Regular hours <span class="sub">per pay period</span></label><input id="hrs-reg" type="number" inputmode="decimal" min="0" step="0.25" /></div>
+              <div class="field"><label for="hrs-pto">PTO / sick hours <span class="sub">at base rate</span></label><input id="hrs-pto" type="number" inputmode="decimal" min="0" step="0.25" /></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label for="hrs-ot">Overtime hours</label><input id="hrs-ot" type="number" inputmode="decimal" min="0" step="0.25" /></div>
+              <div class="field"><label for="ot-mult">Overtime pays <span class="sub">× base rate</span></label><input id="ot-mult" type="number" inputmode="decimal" min="1" step="0.1" /></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label for="hrs-hol">Holiday hours</label><input id="hrs-hol" type="number" inputmode="decimal" min="0" step="0.25" /></div>
+              <div class="field"><label for="hol-mult">Holiday pays <span class="sub">× base rate</span></label><input id="hol-mult" type="number" inputmode="decimal" min="1" step="0.1" /></div>
+            </div>
+          </div>
+          <div id="salary-fields" hidden>
+            <div class="field">
+              <label for="salary">Annual salary</label>
+              <div class="money-in"><span>$</span><input id="salary" type="number" inputmode="decimal" min="0" step="100" /></div>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="freq">Pay frequency</label>
+              <select id="freq">
+                <option value="weekly">Weekly (52 checks)</option>
+                <option value="biweekly">Every 2 weeks (26)</option>
+                <option value="semimonthly">Twice a month (24)</option>
+                <option value="monthly">Monthly (12)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="status-pay">Filing status</label>
+              <select id="status-pay">
+                <option value="single">Single</option>
+                <option value="mfj">Married filing jointly</option>
+                <option value="hoh">Head of household</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Deductions &amp; taxes</h2>
+          <p class="hint">State and city income tax are flat rates you enter — check your last pay stub for yours. Set either to 0 if it doesn't apply.</p>
+          <div class="row2">
+            <div class="field"><label for="state-rate">State tax rate</label><div class="pct-in"><input id="state-rate" type="number" inputmode="decimal" min="0" step="0.01" /><span>%</span></div></div>
+            <div class="field"><label for="city-rate">City tax rate</label><div class="pct-in"><input id="city-rate" type="number" inputmode="decimal" min="0" step="0.01" /><span>%</span></div></div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="pretax">Pre-tax deductions <span class="sub">per check — 401(k), HSA</span></label>
+              <div class="money-in"><span>$</span><input id="pretax" type="number" inputmode="decimal" min="0" step="0.01" /></div>
+            </div>
+            <div class="field">
+              <label for="posttax">Other deductions <span class="sub">per check, after tax</span></label>
+              <div class="money-in"><span>$</span><input id="posttax" type="number" inputmode="decimal" min="0" step="0.01" /></div>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="ytd">Wages so far this year <span class="sub">before this check</span></label>
+              <div class="money-in"><span>$</span><input id="ytd" type="number" inputmode="decimal" min="0" step="0.01" /></div>
+            </div>
+            <div class="field">
+              <label for="w4credit">W-4 Step 3 credits <span class="sub">annual $ for dependents</span></label>
+              <div class="money-in"><span>$</span><input id="w4credit" type="number" inputmode="decimal" min="0" step="1" /></div>
+            </div>
+          </div>
+          <p class="hint" style="margin-bottom:0">Year-to-date wages matter because Social Security tax stops at the 2026 wage base of $184,500. Pre-tax deductions lower your income tax but not Social Security or Medicare, the same way a 401(k) works.</p>
+        </div>
+      </div>
+
+      <div class="card" aria-live="polite">
+        <h2>This paycheck</h2>
+        <p class="hint">Estimated from the 2026 federal brackets and standard deduction for your filing status.</p>
+        <div class="netbox">
+          <div class="lbl">Take-home pay</div>
+          <div class="amt mono" id="net-amt">$0.00</div>
+          <div class="per" id="net-per"></div>
+        </div>
+        <table class="ledger">
+          <tbody id="pay-ledger"></tbody>
+        </table>
+        <div id="pay-notes" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BUDGET ============ -->
+  <section class="panel" id="panel-budget" role="tabpanel" aria-labelledby="tabbtn-budget">
+    <div class="grid cols-5-7">
+      <div class="grid">
+        <div class="card">
+          <h2>Monthly take-home</h2>
+          <p class="hint">Filled in from your paycheck. Edit it if your income is different or comes from more than one job.</p>
+          <div class="field" style="margin-bottom:6px">
+            <label for="monthly-net">Take-home per month</label>
+            <div class="money-in"><span>$</span><input id="monthly-net" type="number" inputmode="decimal" min="0" step="0.01" /></div>
+          </div>
+          <button type="button" class="btn small" id="monthly-reset">Use my paycheck amount</button>
+
+          <h3>The 50/30/20 guide</h3>
+          <p class="hint">A common rule of thumb: 50% of take-home for needs, 30% for wants, 20% for savings and extra debt payoff. Your tracked spending this month is measured against it below.</p>
+          <div class="bar-block">
+            <div class="bar-head"><span><strong>Needs</strong> <span class="mono" id="need-spent"></span></span><span class="tgt" id="need-tgt"></span></div>
+            <div class="bar"><i class="fill-need" id="need-bar" style="width:0%"></i></div>
+          </div>
+          <div class="bar-block">
+            <div class="bar-head"><span><strong>Wants</strong> <span class="mono" id="want-spent"></span></span><span class="tgt" id="want-tgt"></span></div>
+            <div class="bar"><i class="fill-want" id="want-bar" style="width:0%"></i></div>
+          </div>
+          <div class="bar-block">
+            <div class="bar-head"><span><strong>Left for savings</strong> <span class="mono" id="save-left"></span></span><span class="tgt" id="save-tgt"></span></div>
+            <div class="bar"><i class="fill-save" id="save-bar" style="width:0%"></i></div>
+          </div>
+          <p class="hint" id="budget-summary" style="margin-bottom:0"></p>
+        </div>
+
+        <div class="card">
+          <h2>Your data</h2>
+          <p class="hint">Everything on this page is stored only in this browser (localStorage). Export a backup, or clear it all.</p>
+          <div class="btnrow" style="margin-top:0">
+            <button type="button" class="btn" id="export-btn">Export my data (JSON)</button>
+            <button type="button" class="btn danger" id="reset-btn">Erase everything</button>
+          </div>
+          <p class="hint" id="reset-msg" style="margin:8px 0 0" hidden>Tap “Erase everything” once more to confirm — this cannot be undone.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Track a purchase</h2>
+        <form id="purchase-form">
+          <div class="row2">
+            <div class="field"><label for="p-desc">What was it?</label><input id="p-desc" type="text" maxlength="80" placeholder="Groceries, rent, a game…" required /></div>
+            <div class="field"><label for="p-amt">Amount</label><div class="money-in"><span>$</span><input id="p-amt" type="number" inputmode="decimal" min="0.01" step="0.01" required /></div></div>
+          </div>
+          <div class="row3">
+            <div class="field">
+              <label for="p-cat">Category</label>
+              <select id="p-cat">
+                <option>Housing</option><option>Utilities</option><option>Groceries</option>
+                <option>Transport</option><option>Dining out</option><option>Entertainment</option>
+                <option>Shopping</option><option>Health</option><option>Debt payment</option><option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="p-type">Need or want?</label>
+              <select id="p-type"><option value="need">Need</option><option value="want">Want</option></select>
+            </div>
+            <div class="field"><label for="p-date">Date</label><input id="p-date" type="date" required /></div>
+          </div>
+          <button type="submit" class="btn primary">Add purchase</button>
+        </form>
+        <h3 id="entries-title">This month</h3>
+        <div id="entries"></div>
+        <h3>All entries</h3>
+        <div id="entries-all"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAXES ============ -->
+  <section class="panel" id="panel-tax" role="tabpanel" aria-labelledby="tabbtn-tax">
+    <div class="disclaimer"><strong>Estimate only — not tax advice.</strong> This tool uses the published 2026 federal brackets, standard deduction, and child tax credit amounts, with simplified assumptions (standard deduction only; no other credits, itemizing, or state taxes). Your actual return can differ. For filing decisions, use IRS.gov or a qualified tax professional.</div>
+    <div class="grid cols-5-7">
+      <div class="card">
+        <h2>Your 2026 year</h2>
+        <p class="hint">Wages, pre-tax amounts, and withholding are pre-filled from the Paycheck tab. Change any of them here to test a scenario.</p>
+        <div class="field">
+          <label for="status-tax">Filing status</label>
+          <select id="status-tax">
+            <option value="single">Single</option>
+            <option value="mfj">Married filing jointly</option>
+            <option value="hoh">Head of household</option>
+          </select>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="t-wages">Projected 2026 wages</label><div class="money-in"><span>$</span><input id="t-wages" type="number" inputmode="decimal" min="0" step="0.01" /></div></div>
+          <div class="field"><label for="t-other">Other income <span class="sub">interest, side work…</span></label><div class="money-in"><span>$</span><input id="t-other" type="number" inputmode="decimal" min="0" step="0.01" /></div></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="t-pretax">Pre-tax for the year <span class="sub">401(k), HSA…</span></label><div class="money-in"><span>$</span><input id="t-pretax" type="number" inputmode="decimal" min="0" step="0.01" /></div></div>
+          <div class="field"><label for="t-withholding">Federal tax withheld <span class="sub">for the whole year</span></label><div class="money-in"><span>$</span><input id="t-withholding" type="number" inputmode="decimal" min="0" step="0.01" /></div></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="t-kids">Qualifying children <span class="sub">under 17 — $2,200 each</span></label><input id="t-kids" type="number" inputmode="numeric" min="0" max="20" step="1" /></div>
+          <div class="field"><label for="t-deps">Other dependents <span class="sub">$500 each</span></label><input id="t-deps" type="number" inputmode="numeric" min="0" max="20" step="1" /></div>
+        </div>
+        <p class="hint" style="margin-bottom:0">The child tax credit phases out above $200,000 of income ($400,000 filing jointly), shrinking $50 for each $1,000 over. Part of an unused credit can still come back as a refund — the estimate includes that, capped at $1,700 per child and 15% of earned income over $2,500.</p>
+      </div>
+
+      <div class="grid">
+        <div class="card" aria-live="polite">
+          <h2>Estimated result</h2>
+          <div class="banner refund" id="tax-banner">
+            <div class="lbl" id="tax-banner-lbl">Estimated refund</div>
+            <div class="amt mono" id="tax-banner-amt">$0.00</div>
+          </div>
+          <table class="ledger"><tbody id="tax-ledger"></tbody></table>
+        </div>
+        <div class="card">
+          <h2>Tax by bracket</h2>
+          <p class="hint">Only the slice of income inside each bracket is taxed at that rate — that's why your effective rate is lower than your top bracket.</p>
+          <table class="ledger">
+            <thead><tr><th>Rate</th><th class="num">Income in bracket</th><th class="num">Tax</th></tr></thead>
+            <tbody id="bracket-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>About these figures.</strong> 2026 federal brackets and standard deductions ($16,100 single · $32,200 married filing jointly · $24,150 head of household) are from IRS Revenue Procedure 2025-32 (IR-2025-103). The 2026 Social Security wage base is $184,500 (6.2% up to that cap; Medicare 1.45% on all wages, plus 0.9% additional Medicare tax on wages over $200,000 in a year). The child tax credit is up to $2,200 per qualifying child under 17.</p>
+    <p>Sources: <a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill?product-updates=july-2024" target="_blank" rel="noopener">IRS — tax inflation adjustments for tax year 2026</a> · <a href="https://www.irs.gov/taxtopics/tc751" target="_blank" rel="noopener">IRS Topic 751 — Social Security &amp; Medicare withholding</a> · <a href="https://www.ssa.gov/oact/cola/cbb.html" target="_blank" rel="noopener">SSA — contribution and benefit base</a></p>
+    <p>Payday Ledger is a free estimating tool. It is not affiliated with the IRS or SSA, and nothing here is tax, legal, or financial advice. All data you enter stays in your browser's local storage on this device — nothing is sent anywhere.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ================= 2026 federal figures (IRS Rev. Proc. 2025-32) ================= */
+var TAX = {
+  stdDed: { single: 16100, mfj: 32200, hoh: 24150 },
+  brackets: {
+    single: [[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]],
+    mfj:    [[24800,.10],[100800,.12],[211400,.22],[403550,.24],[512450,.32],[768700,.35],[Infinity,.37]],
+    hoh:    [[17700,.10],[67450,.12],[105700,.22],[201750,.24],[256200,.32],[640600,.35],[Infinity,.37]]
+  },
+  ssRate: 0.062, ssBase: 184500, medRate: 0.0145, addlMedRate: 0.009, addlMedThreshold: 200000,
+  ctcPerChild: 2200, ctcRefundCap: 1700, otherDepCredit: 500
+};
+var PERIODS = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12 };
+var FREQ_LABEL = { weekly: "week", biweekly: "pay period", semimonthly: "pay period", monthly: "month" };
+
+/* ================= storage (this browser only) ================= */
+var LS_KEY = "paydayLedgerPublic.v1";
+var store = {
+  get: function(){ try { var s = localStorage.getItem(LS_KEY); return s ? JSON.parse(s) : null; } catch(e){ return null; } },
+  set: function(v){ try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch(e){} },
+  clear: function(){ try { localStorage.removeItem(LS_KEY); } catch(e){} }
+};
+
+var DEFAULTS = {
+  payType: "hourly", rate: 25, salary: 65000, freq: "biweekly", status: "single",
+  reg: 40, ot: 0, hol: 0, pto: 0, otMult: 1.5, holMult: 2,
+  ytd: 0, pretax: 0, posttax: 0, stateRate: 0, cityRate: 0, w4credit: 0,
+  monthlyOverride: null,
+  tax: { wages: null, other: 0, pretaxAnnual: null, withholding: null, kids: 0, deps: 0 },
+  purchases: []
+};
+var state = (function(){
+  var saved = store.get();
+  var s = JSON.parse(JSON.stringify(DEFAULTS));
+  if (saved && typeof saved === "object") {
+    for (var k in DEFAULTS) { if (saved[k] !== undefined) s[k] = saved[k]; }
+    if (saved.tax) { for (var t in DEFAULTS.tax) { if (saved.tax[t] !== undefined) s.tax[t] = saved.tax[t]; } }
+    if (!Array.isArray(s.purchases)) s.purchases = [];
+  }
+  return s;
+})();
+function save(){ store.set(state); }
+
+/* ================= helpers ================= */
+function $(id){ return document.getElementById(id); }
+function num(v){ var n = parseFloat(v); return isFinite(n) && n > 0 ? n : 0; }
+function numAny(v){ var n = parseFloat(v); return isFinite(n) ? n : 0; }
+function r2(x){ return Math.round((x + Number.EPSILON) * 100) / 100; }
+var fmt = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+function money(x){ return fmt.format(r2(x)); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+function bracketTax(taxable, status){
+  var rows = TAX.brackets[status], tax = 0, prev = 0, breakdown = [];
+  for (var i = 0; i < rows.length; i++){
+    var cap = rows[i][0], rate = rows[i][1];
+    if (taxable <= prev) { breakdown.push({ rate: rate, income: 0, tax: 0 }); continue; }
+    var inBracket = Math.min(taxable, cap) - prev;
+    var t = inBracket * rate;
+    breakdown.push({ rate: rate, income: inBracket, tax: t });
+    tax += t; prev = cap;
+  }
+  return { tax: tax, breakdown: breakdown };
+}
+
+/* ================= paycheck calculation ================= */
+function calcPay(){
+  var periods = PERIODS[state.freq];
+  var gross, lines = [];
+  if (state.payType === "salary") {
+    gross = r2(num(state.salary) / periods);
+  } else {
+    var rate = num(state.rate);
+    var regPay = num(state.reg) * rate;
+    var ptoPay = num(state.pto) * rate;
+    var otPay  = num(state.ot) * rate * (numAny(state.otMult) || 1);
+    var holPay = num(state.hol) * rate * (numAny(state.holMult) || 1);
+    gross = r2(regPay + ptoPay + otPay + holPay);
+    if (num(state.reg))  lines.push({ label: "Regular — " + num(state.reg) + " hrs × " + money(rate), amt: regPay });
+    if (num(state.pto))  lines.push({ label: "PTO / sick — " + num(state.pto) + " hrs × " + money(rate), amt: ptoPay });
+    if (num(state.ot))   lines.push({ label: "Overtime — " + num(state.ot) + " hrs × " + money(rate * (numAny(state.otMult) || 1)), amt: otPay });
+    if (num(state.hol))  lines.push({ label: "Holiday — " + num(state.hol) + " hrs × " + money(rate * (numAny(state.holMult) || 1)), amt: holPay });
+  }
+  var pretax = Math.min(num(state.pretax), gross);
+  var posttax = num(state.posttax);
+  var ytd = num(state.ytd);
+
+  /* Federal withholding: annualize this check, apply standard deduction + brackets, spread back. */
+  var annualTaxableWages = Math.max(0, (gross - pretax)) * periods;
+  var taxableIncome = Math.max(0, annualTaxableWages - TAX.stdDed[state.status]);
+  var annualTax = Math.max(0, bracketTax(taxableIncome, state.status).tax - num(state.w4credit));
+  var federal = r2(annualTax / periods);
+
+  /* FICA — pre-tax 401(k)-style deductions do not reduce FICA wages. */
+  var ssTaxable = Math.min(gross, Math.max(0, TAX.ssBase - ytd));
+  var ss = r2(ssTaxable * TAX.ssRate);
+  var medicare = r2(gross * TAX.medRate);
+  var addlBase = Math.min(gross, Math.max(0, ytd + gross - TAX.addlMedThreshold));
+  var addlMed = r2(addlBase * TAX.addlMedRate);
+
+  var stateTaxable = Math.max(0, gross - pretax);
+  var stateTax = r2(stateTaxable * num(state.stateRate) / 100);
+  var cityTax  = r2(stateTaxable * num(state.cityRate) / 100);
+
+  var totalDed = r2(pretax + federal + ss + medicare + addlMed + stateTax + cityTax + posttax);
+  var net = r2(gross - totalDed);
+  return {
+    periods: periods, gross: gross, lines: lines, pretax: pretax, posttax: posttax,
+    federal: federal, ss: ss, medicare: medicare, addlMed: addlMed,
+    stateTax: stateTax, cityTax: cityTax, totalDed: totalDed, net: net,
+    ssCapped: ssTaxable < gross, annualGross: r2(gross * periods),
+    annualTax: annualTax, taxableIncome: taxableIncome
+  };
+}
+
+/* ================= render: paycheck ================= */
+function renderPay(){
+  var p = calcPay();
+  $("net-amt").textContent = money(p.net);
+  $("net-per").textContent = "per " + FREQ_LABEL[state.freq] + " · " + money(r2(p.net * p.periods)) + " a year take-home";
+  var html = "";
+  p.lines.forEach(function(l){ html += '<tr class="sub"><td>' + esc(l.label) + '</td><td class="num mono">' + money(l.amt) + '</td></tr>'; });
+  html += '<tr><td><strong>Gross pay</strong></td><td class="num mono"><strong>' + money(p.gross) + '</strong></td></tr>';
+  function dedRow(label, amt, note){
+    if (!amt) return "";
+    return '<tr><td>' + label + (note ? '<span class="note">' + note + '</span>' : '') + '</td><td class="num mono neg">−' + money(amt) + '</td></tr>';
+  }
+  html += dedRow("Pre-tax deductions", p.pretax, "Lowers income tax; not Social Security / Medicare");
+  html += dedRow("Federal income tax", p.federal, "Estimated withholding — 2026 brackets, " + money(TAX.stdDed[state.status]) + " standard deduction");
+  html += dedRow("Social Security (6.2%)", p.ss, p.ssCapped ? "Capped: 2026 wage base of $184,500 reached" : null);
+  html += dedRow("Medicare (1.45%)", p.medicare, null);
+  html += dedRow("Additional Medicare (0.9%)", p.addlMed, "Wages over $200,000 this year");
+  html += dedRow("State tax (" + num(state.stateRate) + "%)", p.stateTax, null);
+  html += dedRow("City tax (" + num(state.cityRate) + "%)", p.cityTax, null);
+  html += dedRow("Other deductions", p.posttax, null);
+  html += '<tr class="total"><td>Take-home pay</td><td class="num mono">' + money(p.net) + '</td></tr>';
+  $("pay-ledger").innerHTML = html;
+  var eff = p.gross > 0 ? (p.totalDed / p.gross * 100) : 0;
+  $("pay-notes").innerHTML = '<p class="hint" style="margin:0">Deductions take ' + eff.toFixed(1) + '% of gross. Annualized gross: <span class="mono">' + money(p.annualGross) + '</span>. Federal withholding is an estimate — your employer may withhold slightly differently due to rounding and pay-date timing.</p>';
+  return p;
+}
+
+/* ================= budget ================= */
+function monthKey(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function monthlyTakehome(p){
+  if (state.monthlyOverride !== null && state.monthlyOverride !== "" && isFinite(parseFloat(state.monthlyOverride))) return parseFloat(state.monthlyOverride);
+  return r2(p.net * p.periods / 12);
+}
+function entryRow(e, showDelete){
+  var d = new Date(e.date + "T12:00:00");
+  var when = isNaN(d.getTime()) ? e.date : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return '<div class="entry"><div class="grow"><div class="desc">' + esc(e.desc) + ' <span class="tag ' + e.type + '">' + (e.type === "need" ? "Need" : "Want") + '</span></div>' +
+    '<div class="meta">' + esc(e.cat) + ' · ' + esc(when) + '</div></div>' +
+    '<div class="mono" style="font-weight:600">' + money(e.amt) + '</div>' +
+    (showDelete ? '<button type="button" class="icon-btn" data-del="' + e.id + '" aria-label="Delete ' + esc(e.desc) + '">×</button>' : '') + '</div>';
+}
+function renderBudget(p){
+  var take = monthlyTakehome(p);
+  if (document.activeElement !== $("monthly-net")) $("monthly-net").value = take ? take.toFixed(2) : "";
+  var mk = monthKey(new Date());
+  var needSpent = 0, wantSpent = 0;
+  state.purchases.forEach(function(e){ if ((e.date || "").slice(0, 7) === mk) { if (e.type === "need") needSpent += num(e.amt); else wantSpent += num(e.amt); } });
+  needSpent = r2(needSpent); wantSpent = r2(wantSpent);
+  var spent = r2(needSpent + wantSpent);
+  var left = r2(take - spent);
+  var needTgt = r2(take * 0.5), wantTgt = r2(take * 0.3), saveTgt = r2(take * 0.2);
+  $("need-spent").textContent = money(needSpent);
+  $("want-spent").textContent = money(wantSpent);
+  $("save-left").textContent = money(left);
+  $("need-tgt").textContent = "target " + money(needTgt) + " (50%)";
+  $("want-tgt").textContent = "target " + money(wantTgt) + " (30%)";
+  $("save-tgt").textContent = "goal " + money(saveTgt) + " (20%)";
+  function setBar(id, val, tgt){
+    var el = $(id); var pct = tgt > 0 ? (val / tgt * 100) : 0;
+    el.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    el.classList.toggle("over", val > tgt && tgt > 0);
+  }
+  setBar("need-bar", needSpent, needTgt);
+  setBar("want-bar", wantSpent, wantTgt);
+  setBar("save-bar", Math.max(0, left), saveTgt);
+  $("save-bar").classList.toggle("over", left < 0);
+  var parts = [];
+  if (take > 0) parts.push("Take-home " + money(take) + " · spent " + money(spent) + " this month (" + (spent / take * 100).toFixed(0) + "%).");
+  if (left < 0) parts.push("You are " + money(-left) + " over your take-home this month.");
+  else if (take > 0) parts.push(left >= saveTgt ? "You are on pace to beat the 20% savings guide." : "Another " + money(Math.max(0, saveTgt - left)) + " kept back would reach the 20% guide.");
+  $("budget-summary").textContent = parts.join(" ");
+
+  var mine = state.purchases.filter(function(e){ return (e.date || "").slice(0, 7) === mk; })
+    .sort(function(a, b){ return (b.date || "").localeCompare(a.date || "") || b.id - a.id; });
+  $("entries-title").textContent = "This month — " + new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  $("entries").innerHTML = mine.length ? mine.map(function(e){ return entryRow(e, true); }).join("") : '<div class="empty">No purchases tracked this month yet. Add your first one above.</div>';
+  var all = state.purchases.slice().sort(function(a, b){ return (b.date || "").localeCompare(a.date || "") || b.id - a.id; });
+  $("entries-all").innerHTML = all.length ? all.map(function(e){ return entryRow(e, true); }).join("") : '<div class="empty">Nothing tracked yet.</div>';
+}
+
+/* ================= federal tax estimate ================= */
+function calcTax(p){
+  var t = state.tax;
+  var wages = (t.wages === null || t.wages === "") ? p.annualGross : num(t.wages);
+  var pretaxAnnual = (t.pretaxAnnual === null || t.pretaxAnnual === "") ? r2(num(state.pretax) * p.periods) : num(t.pretaxAnnual);
+  var withholding = (t.withholding === null || t.withholding === "") ? r2(p.federal * p.periods) : num(t.withholding);
+  var other = num(t.other);
+  var agi = Math.max(0, wages + other - pretaxAnnual);
+  var taxable = Math.max(0, agi - TAX.stdDed[state.status]);
+  var bt = bracketTax(taxable, state.status);
+  var taxBefore = bt.tax;
+
+  var kids = Math.min(20, Math.max(0, Math.round(numAny(t.kids))));
+  var deps = Math.min(20, Math.max(0, Math.round(numAny(t.deps))));
+  var threshold = state.status === "mfj" ? 400000 : 200000;
+  var excess = Math.max(0, agi - threshold);
+  var reduction = excess > 0 ? Math.ceil(excess / 1000) * 50 : 0;
+  var grossCredits = kids * TAX.ctcPerChild + deps * TAX.otherDepCredit;
+  var credits = Math.max(0, grossCredits - reduction);
+  var nonrefundable = Math.min(taxBefore, credits);
+  var taxAfter = r2(taxBefore - nonrefundable);
+
+  var leftover = credits - nonrefundable;
+  var actcCap = kids * TAX.ctcRefundCap;
+  var actcLimit = Math.max(0, (wages - 2500) * 0.15);
+  var actc = r2(Math.min(leftover, actcCap, actcLimit));
+
+  var balance = r2(withholding + actc - taxAfter); /* >0 refund, <0 owed */
+  return {
+    wages: wages, other: other, pretaxAnnual: pretaxAnnual, withholding: withholding,
+    agi: agi, taxable: taxable, taxBefore: r2(taxBefore), breakdown: bt.breakdown,
+    kids: kids, deps: deps, credits: credits, reduction: reduction,
+    taxAfter: taxAfter, actc: actc, balance: balance,
+    marginal: (function(){ for (var i = bt.breakdown.length - 1; i >= 0; i--) { if (bt.breakdown[i].income > 0) return bt.breakdown[i].rate; } return 0; })(),
+    effective: agi > 0 ? taxAfter / agi : 0
+  };
+}
+function renderTax(p){
+  var x = calcTax(p);
+  function syncField(id, val){ var el = $(id); if (document.activeElement !== el) el.value = val ? r2(val).toFixed(2) : (val === 0 ? "0.00" : ""); }
+  syncField("t-wages", x.wages); syncField("t-pretax", x.pretaxAnnual); syncField("t-withholding", x.withholding);
+  var banner = $("tax-banner");
+  if (x.balance >= 0) { banner.className = "banner refund"; $("tax-banner-lbl").textContent = "Estimated refund"; }
+  else { banner.className = "banner owed"; $("tax-banner-lbl").textContent = "Estimated amount owed"; }
+  $("tax-banner-amt").textContent = money(Math.abs(x.balance));
+  function row(label, amt, opts){
+    opts = opts || {};
+    var cls = opts.cls || "";
+    var sign = opts.neg ? "−" : "";
+    return '<tr' + (opts.total ? ' class="total"' : '') + '><td>' + label + (opts.note ? '<span class="note">' + opts.note + '</span>' : '') + '</td><td class="num mono ' + cls + '">' + sign + money(amt) + '</td></tr>';
+  }
+  var html = "";
+  html += row("Projected wages", x.wages);
+  if (x.other) html += row("Other income", x.other);
+  if (x.pretaxAnnual) html += row("Pre-tax deductions", x.pretaxAnnual, { neg: true });
+  html += row("Adjusted gross income", x.agi, { total: false });
+  html += row("Standard deduction", TAX.stdDed[state.status], { neg: true, note: state.status === "mfj" ? "Married filing jointly, 2026" : state.status === "hoh" ? "Head of household, 2026" : "Single, 2026" });
+  html += row("Taxable income", x.taxable);
+  html += row("Tax before credits", x.taxBefore, { note: "Marginal rate " + (x.marginal * 100).toFixed(0) + "% · effective rate " + (x.effective * 100).toFixed(1) + "% of AGI" });
+  if (x.credits) html += row("Child & dependent credits", x.credits, { neg: true, note: (x.kids ? x.kids + " qualifying child" + (x.kids === 1 ? "" : "ren") + " × $2,200" : "") + (x.deps ? (x.kids ? " · " : "") + x.deps + " other dependent" + (x.deps === 1 ? "" : "s") + " × $500" : "") + (x.reduction ? " · reduced by " + money(x.reduction) + " (income phase-out)" : "") });
+  html += row("Tax after credits", x.taxAfter);
+  if (x.actc) html += row("Refundable child credit (est.)", x.actc, { note: "Additional Child Tax Credit, simplified estimate" });
+  html += row("Federal withholding for the year", x.withholding);
+  html += row(x.balance >= 0 ? "Estimated refund" : "Estimated amount owed", Math.abs(x.balance), { total: true });
+  $("tax-ledger").innerHTML = html;
+
+  var bh = "";
+  x.breakdown.forEach(function(b){
+    if (b.income <= 0) return;
+    bh += '<tr><td>' + (b.rate * 100).toFixed(0) + '%</td><td class="num mono">' + money(b.income) + '</td><td class="num mono">' + money(b.tax) + '</td></tr>';
+  });
+  if (!bh) bh = '<tr><td colspan="3" style="color:var(--ink-2)">No taxable income — no bracket tax.</td></tr>';
+  bh += '<tr class="total"><td>Total</td><td class="num mono">' + money(x.taxable) + '</td><td class="num mono">' + money(x.taxBefore) + '</td></tr>';
+  $("bracket-table").innerHTML = bh;
+  return x;
+}
+
+/* ================= render all ================= */
+function renderAll(){
+  var p = renderPay();
+  renderBudget(p);
+  renderTax(p);
+}
+
+/* ================= bindings ================= */
+function bindNum(id, key, after){
+  var el = $(id);
+  el.addEventListener("input", function(){ state[key] = el.value === "" ? 0 : el.value; save(); renderAll(); if (after) after(); });
+}
+function fillForm(){
+  $("rate").value = state.rate; $("salary").value = state.salary;
+  $("hrs-reg").value = state.reg; $("hrs-pto").value = state.pto;
+  $("hrs-ot").value = state.ot; $("ot-mult").value = state.otMult;
+  $("hrs-hol").value = state.hol; $("hol-mult").value = state.holMult;
+  $("freq").value = state.freq; $("status-pay").value = state.status; $("status-tax").value = state.status;
+  $("state-rate").value = state.stateRate; $("city-rate").value = state.cityRate;
+  $("pretax").value = state.pretax; $("posttax").value = state.posttax;
+  $("ytd").value = state.ytd; $("w4credit").value = state.w4credit;
+  $("t-other").value = state.tax.other; $("t-kids").value = state.tax.kids; $("t-deps").value = state.tax.deps;
+  if (state.tax.wages !== null && state.tax.wages !== "") $("t-wages").value = state.tax.wages;
+  if (state.tax.pretaxAnnual !== null && state.tax.pretaxAnnual !== "") $("t-pretax").value = state.tax.pretaxAnnual;
+  if (state.tax.withholding !== null && state.tax.withholding !== "") $("t-withholding").value = state.tax.withholding;
+  $("pt-hourly").setAttribute("aria-pressed", state.payType === "hourly" ? "true" : "false");
+  $("pt-salary").setAttribute("aria-pressed", state.payType === "salary" ? "true" : "false");
+  $("hourly-fields").hidden = state.payType !== "hourly";
+  $("salary-fields").hidden = state.payType !== "salary";
+  var now = new Date();
+  $("p-date").value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+}
+bindNum("rate", "rate"); bindNum("salary", "salary");
+bindNum("hrs-reg", "reg"); bindNum("hrs-pto", "pto"); bindNum("hrs-ot", "ot"); bindNum("ot-mult", "otMult");
+bindNum("hrs-hol", "hol"); bindNum("hol-mult", "holMult");
+bindNum("pretax", "pretax"); bindNum("posttax", "posttax"); bindNum("ytd", "ytd"); bindNum("w4credit", "w4credit");
+bindNum("state-rate", "stateRate"); bindNum("city-rate", "cityRate");
+$("freq").addEventListener("change", function(){ state.freq = this.value; save(); renderAll(); });
+function statusChanged(v){ state.status = v; $("status-pay").value = v; $("status-tax").value = v; save(); renderAll(); }
+$("status-pay").addEventListener("change", function(){ statusChanged(this.value); });
+$("status-tax").addEventListener("change", function(){ statusChanged(this.value); });
+$("pt-hourly").addEventListener("click", function(){ state.payType = "hourly"; save(); fillForm(); renderAll(); });
+$("pt-salary").addEventListener("click", function(){ state.payType = "salary"; save(); fillForm(); renderAll(); });
+
+$("monthly-net").addEventListener("input", function(){ state.monthlyOverride = this.value === "" ? null : this.value; save(); renderAll(); });
+$("monthly-reset").addEventListener("click", function(){ state.monthlyOverride = null; save(); renderAll(); });
+
+function bindTax(id, key){
+  var el = $(id);
+  el.addEventListener("input", function(){ state.tax[key] = el.value === "" ? null : el.value; save(); renderAll(); });
+}
+bindTax("t-wages", "wages"); bindTax("t-pretax", "pretaxAnnual"); bindTax("t-withholding", "withholding");
+$("t-other").addEventListener("input", function(){ state.tax.other = this.value === "" ? 0 : this.value; save(); renderAll(); });
+$("t-kids").addEventListener("input", function(){ state.tax.kids = this.value === "" ? 0 : this.value; save(); renderAll(); });
+$("t-deps").addEventListener("input", function(){ state.tax.deps = this.value === "" ? 0 : this.value; save(); renderAll(); });
+
+$("purchase-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var amt = num($("p-amt").value); var desc = $("p-desc").value.trim();
+  if (!desc || amt <= 0) return;
+  state.purchases.push({ id: Date.now(), desc: desc, amt: r2(amt), cat: $("p-cat").value, type: $("p-type").value, date: $("p-date").value });
+  save();
+  $("p-desc").value = ""; $("p-amt").value = "";
+  renderAll();
+});
+document.addEventListener("click", function(ev){
+  var btn = ev.target.closest ? ev.target.closest("[data-del]") : null;
+  if (!btn) return;
+  var id = parseFloat(btn.getAttribute("data-del"));
+  state.purchases = state.purchases.filter(function(e){ return e.id !== id; });
+  save(); renderAll();
+});
+
+/* tabs */
+var tabBtns = document.querySelectorAll(".tabrow button[data-tab]");
+tabBtns.forEach(function(b){
+  b.addEventListener("click", function(){
+    tabBtns.forEach(function(x){ x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+    document.querySelectorAll("section.panel").forEach(function(pn){ pn.classList.toggle("active", pn.id === "panel-" + b.getAttribute("data-tab")); });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+/* export + erase */
+$("export-btn").addEventListener("click", function(){
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "payday-ledger-data.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+var resetArmed = false, resetTimer = null;
+$("reset-btn").addEventListener("click", function(){
+  if (!resetArmed) {
+    resetArmed = true; $("reset-msg").hidden = false; this.textContent = "Tap again to erase everything";
+    resetTimer = setTimeout(function(){ resetArmed = false; $("reset-msg").hidden = true; $("reset-btn").textContent = "Erase everything"; }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer); resetArmed = false;
+  store.clear();
+  state = JSON.parse(JSON.stringify(DEFAULTS));
+  $("reset-msg").hidden = true; this.textContent = "Erase everything";
+  fillForm(); renderAll();
+});
+
+fillForm();
+renderAll();
+</script>
+</body>
+</html>
